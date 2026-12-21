@@ -1,0 +1,26 @@
+# Godot
+.godot/
+*.import
+export_presets.cfg
+builds/
+*.exe
+*.pck
+
+# Blender / trabalho pesado
+*.blend1
+*.blend2
+renders/
+backups/
+*.zip
+
+# Sistema e editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Segredos nunca entram
+.env
+*.key
+*.pem
+credentials*
