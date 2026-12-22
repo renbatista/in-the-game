@@ -26,12 +26,31 @@ Este é o arquivo que Jorge e Antigravity leem antes de qualquer tarefa no proje
 6. **Polimento sem pressa:** testar cada clique e cada caminho do jogador antes de chamar de pronto. Prévia para Renan julgar antes de refazer o todo; aprovação agrupada, não item a item.
 7. **Cota transparente:** gasto de crédito/cota conferido no botão antes e reportado depois de cada tarefa.
 
-## Estado atual (21/12/2026)
+## Estado atual (22/12/2026)
 
 - Conceito, loop, classes e direção de arte definidos; teste jogável de estilos entregue.
-- Personagem: imagem branca do Mago aprovada como forma perfeita; Hunyuan3D gerou malha fechada fiel a partir dela, gratuita, sem textura. Pintura NPR azul/roxo em andamento no Blender, rosto sem feições por pedido de Renan, mão com dedos parcialmente fundidos é limite conhecido da forma.
-- Tripo fora da etapa de forma/pintura: retextura perde identidade e malha fragmentada prejudica rig.
-- Próximas decisões de Renan: estilo final do mundo 3D, hub pixel art, primeira região, tom, engine/plataforma.
+- **Corpo base novo do Mago:** branco, simétrico, sem capa e sem acessórios, gerado no Tripo a partir de imagem de entrada perfeitamente simétrica (asset `f18d6072-23ee-42da-b55b-6d437030e1b5`). Rig do Mixamo aprovado andando, distorção máxima de 1,54% no pior quadro. Dedos completos transplantados do AccuRIG (o Mixamo só trouxe o indicador); esqueleto final com **65 ossos**, personagem com **1,90 m**, pés no chão. Arquivos: `comparativo-image3d/mago-mixamo-dedos.glb` e `.fbx`.
+- **Cabeça com rosto modelado:** branca, gerada no Tripo (asset `2e074ba3-3d29-459d-9e61-67653e5b7c27`), com óculos retangular vazado, nariz, lábios, barba e orelhas em geometria; olhos como pálpebras fechadas, brinco não sobreviveu. Em limpeza e encaixe no corpo (hastes do óculos, base do pescoço, escala no osso Head).
+- **Capa e acessórios entram depois**, como peças separadas presas aos ossos certos — nunca fundidos na malha do corpo.
+- **Pintura azul/roxa ainda por fazer** nesse corpo novo: gerar branco e pintar depois com referência é a regra (ver erros abaixo).
+- **v5 anterior segue como referência visual aprovada** até a troca oficial de base: forma Hunyuan3D, pintura 3D Valley azul/roxa, rig Meshy corrigido v2–v5, arquivo `comparativo-image3d/mago-rig-meshy-v5.glb`, executável de teste entregue e aguardando retorno de Renan de casa (FPS e sensação do andar).
+- **Saldos Tripo:** 435 créditos, 8 exportações gratuitas restantes. Gasto só com aval de Renan e teto conferido no botão antes de gerar.
+- Próximas decisões de Renan: troca oficial de base, pintura do corpo novo, estilo final do mundo 3D, hub pixel art, primeira região, tom, engine/plataforma.
+
+## Erros que já cometemos — não repetir
+
+Esta seção existe porque Renan pediu, em 22/12/2026, frisar bem os erros para não serem cometidos novamente. Cada erro tem causa e regra. Quem trabalhar no projeto lê esta seção antes de gerar modelo, rigar, pintar ou gastar crédito.
+
+1. **Capa fundida unindo braços ao tronco.** O modelo com capa curta fundida na malha fez o Mixamo recusar o rig **4 vezes**, mesmo em T-pose e com marcadores certos: a capa unia braços e tronco numa silhueta só e confundia o auto-rigger. **Regra: corpo para rig nasce limpo, simétrico, sem capa nem acessório fundido. Capa e acessório são peças separadas, vestidas depois sobre o corpo rigado.**
+2. **Assimetria na imagem de entrada.** Pés virados para fora e proteção num antebraço só quebram o rig e a deformação dos dois lados. **Regra: imagem de entrada perfeitamente simétrica, espelhada, pés retos e paralelos, braços no mesmo ângulo e altura, nenhum acessório de um lado só.**
+3. **Acessório fundido na malha.** Grimório, poções e bolsas fundidos ao corpo viraram uma prancha atravessando a coxa no andar. **Regra: acessório é peça separada presa ao osso (quadril, mão, cabeça), nunca fundido na malha; assim ele acompanha o corpo sem deformar.**
+4. **Textura do Tripo borrada.** Rosto e óculos saíram borrados na geração com textura, e retextura perde identidade. **Regra: gerar branco, sem textura, conferir a geometria, e pintar depois com imagem de referência (3D Valley/Blender). Rosto é onde o borrão mais aparece.**
+5. **Export do Tripo no plano gratuito sai sem esqueleto.** Rig feito dentro do Tripo não sai no arquivo; export com esqueleto é só para assinante. **Regra: esqueleto exportável vem de Mixamo, AccuRIG ou Meshy. Não gastar crédito rigando dentro do Tripo esperando exportar.**
+6. **Login trocado de método sem autorização.** Jorge repetiu o erro de deixar login escorregar para outro navegador/método (Google/nuvem) em vez do combinado. **Regra: login de Renan é por código enviado ao e-mail dele, pelo navegador dele. Exceção só com autorização específica dele, por serviço. Se o navegador cair, parar e contar — sem trocar de método por conta própria.**
+7. **Afirmar "conferi" sem conferir.** Já houve "conferido" sem olhar item a item: visual, foto real, marcador de rig, arquivo salvo que era placeholder. **Regra: checklist visível, item a item, antes de afirmar que conferiu. Arquivo salvo não é foto conferida; nome de produto não é produto.**
+8. **Massinha e quadrado.** Modelo redondo, liso ou chibi parece boneco de massinha; quadrado/boxy também foi reprovado. **Regra: planos e facetas deliberados, proporção adulta, silhueta orgânica definida, detalhe vindo da pintura handpainted — nada muito redondo, nada chibi, nada quadrado.**
+9. **Crédito queimado em protótipo exploratório.** Já houve gasto de crédito/cota em teste sem aval, que era dinheiro de Renan. **Regra: teto de créditos conferido no botão antes de gerar, gasto só com aval explícito dele, saldo reportado antes e depois. Protótipo exploratório não queima cota.**
+10. **Misturar projetos.** In the Game já foi confundido com o TecnoRex, que é outro jogo, para outra pessoa, com outras regras. **Regra: projetos separados; contexto, premissa e decisão de um não vazam para o outro. Na dúvida, perguntar de qual projeto é antes de produzir.**
 
 ## Índice do contexto
 
