@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5e05714c37e359b43b4d97d7dfbb4337, type: 3}
+  m_Name: VillageTerrainConfig
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::InTheGame.Editor.Terrain.VillageTerrainConfig
+  terrainWidth: 120
+  terrainLength: 120
+  terrainMaxHeight: 18
+  heightmapResolution: 513
+  alphamapResolution: 512
+  detailResolution: 256
+  detailResolutionPerPatch: 16
+  seed: 20261224
+  villageFlatRadius: 20
+  hillTransitionWidth: 36
+  maxEdgeHillHeight: 5.2
+  centralUndulation: 0.65
+  baseElevation: 1.6
+  pathControlPoints:
+  - {x: -38, y: -54}
+  - {x: -12, y: -38}
+  - {x: -20, y: -16}
+  - {x: 0, y: -2}
+  - {x: 18, y: 12}
+  - {x: 6, y: 34}
+  - {x: 28, y: 54}
+  pathHalfWidth: 2
+  pathEdgeBlendWidth: 2.3
+  plazaCenter: {x: 1, y: -1}
+  plazaRadius: 6.8
+  plazaBlendWidth: 2.8
+  rockStartSlopeDegrees: 19
+  rockFullSlopeDegrees: 33
+  grassBaseColor: {r: 0.325, g: 0.592, b: 0.243, a: 1}
+  grassLightColor: {r: 0.514, g: 0.745, b: 0.267, a: 1}
+  dirtPathColor: {r: 0.761, g: 0.588, b: 0.388, a: 1}
+  slopeRockColor: {r: 0.569, g: 0.537, b: 0.486, a: 1}
+  textureSize: 512
+  grassTileSize: 14
+  dirtTileSize: 10
+  rockTileSize: 11
+  detailObjectDistance: 95
+  maxDirtWeightForDetails: 0.2
+  maxRockWeightForDetails: 0.55
+  grassMaxDensity: 4
+  pebbleSpawnChance: 0.14
+  flowerSpawnChance: 0.28
+  sunEulerAngles: {x: 24, y: -42, z: 0}
+  sunColor: {r: 1, g: 0.855, b: 0.678, a: 1}
+  sunIntensity: 1.45
+  shadowStrength: 0.6
+  skyTint: {r: 0.45, g: 0.73, b: 0.96, a: 1}
+  groundColor: {r: 0.62, g: 0.72, b: 0.53, a: 1}
+  atmosphereThickness: 0.65
+  skyExposure: 1.1
+  fogColor: {r: 0.84, g: 0.9, b: 0.94, a: 1}
+  fogStartDistance: 95
+  fogEndDistance: 210
