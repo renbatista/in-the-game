@@ -2506,6 +2506,7 @@ GameObject:
   - component: {fileID: 5171047689508268017}
   - component: {fileID: 2199838530363874610}
   - component: {fileID: 2923693168221135038}
+  - component: {fileID: 7449963322322825549}
   m_Layer: 0
   m_Name: Player_Prototipo
   m_TagString: Player
@@ -2689,6 +2690,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 32c8fba20c2dbb04a97a8643d35229bf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InTheGame.RPG.PrototypeHUD
+--- !u!114 &7449963322322825549
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4075900921792298392}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b9752db6f4fcb7d42bc3386aea73c500, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::InTheGame.Player.GrassInteractor
+  pushRadius: 1.85
+  smoothTime: 0.08
 --- !u!1 &4076350830339105612
 GameObject:
   m_ObjectHideFlags: 0
@@ -3045,9 +3060,9 @@ SkinnedMeshRenderer:
   m_BlendShapeWeights: []
   m_RootBone: {fileID: 1669291714426656651}
   m_AABB:
-    m_Center: {x: NaN, y: NaN, z: NaN}
-    m_Extent: {x: NaN, y: NaN, z: NaN}
-  m_DirtyAABB: 0
+    m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0, y: 0, z: 0}
+  m_DirtyAABB: 1
 --- !u!183 &8909755507168319526
 Cloth:
   m_ObjectHideFlags: 0

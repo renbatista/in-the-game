@@ -20,6 +20,12 @@ Construído e testado em Play Mode seguindo o roteiro aprovado pelo Renan:
 - **Builders:** `Assets/Scripts/Editor/Inimigos/EnemyPrefabsSetup.cs`, `Assets/Scripts/Editor/Prototipo/PrototypeWorldBuilder.cs`, `Assets/Scripts/Editor/Prototipo/BedroomIntroBuilder.cs`.
 - **Remoções pedidas:** removidos `Fase1_PracaDaPadaria.unity`, `Fase1PracaBuilder.cs` e `Fase1_PracaTerrainData.asset` (reaproveitando os assets em `Assets/Prefabs/Vila/`, `Assets/Kits/`, `Assets/Personagem/`).
 - **Provas visuais em `Capturas/`:** `inimigos-escala.png`, `fase0-quarto-pc.png`, `fase1-vila.png`, `fase2-vale-farm.png`, `fase3-covil-troll.png`.
+- **Pacotes da Asset Store integrados (26/12/2026 — pastas de terceiros ficam locais via `.gitignore`):**
+  - **Human Melee Animations FREE** (`Kevin Iglesias`): `HumanM@Attack1H01_R` (`AttackMelee`, 1,10s) e `HumanM@Attack2H01` (`AttackSpecial`, 1,60s) ligados em `AC_BaseCharacter.controller` e disparados por `PlayerCombat.cs`.
+  - **ShoreLine: Stylized Water for URP** (`Water_Toon.mat`): aplicado na fonte da Vila (`Agua_Fonte`) e no córrego sob a ponte do Vale (`Corrego_ShoreLine`).
+  - **ToonTastic - Modular Potion Pack**: 6 frascos na bancada da Loja na Vila usando materiais URP glossy (`Mat_Potion_Red_URP` / `Mat_Potion_Blue_URP`).
+  - **Wind Grass - Interaction**: `Grass_Patch.prefab` espalhado na Vila (`28`) e Vale (`40`) com `GrassInteractor.cs` enviando `_GlobalPlayerPos` para o shader (`Mat_WindGrass_URP.mat`). *(Nota: tom ainda pálido/azulado sob a iluminação atual; *Looksmith Lite* de 226 MB ficou para depois.)*
+- **Novas provas visuais em `Capturas/`:** `fase1-vila-assets.png`, `fase1-loja-pocoes.png`, `fase2-vale-assets.png`.
 
 ---
 

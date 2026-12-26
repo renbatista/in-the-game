@@ -25,6 +25,11 @@ namespace InTheGame.EditorTools.Prototipo
 
         private const string VilaDir = "Assets/Prefabs/Vila";
         private const string EnemyDir = "Assets/Prefabs/Inimigos";
+        private const string ShoreLineWaterMatPath = "Assets/HardArtcore/ShoreLine/Materials/Presets/Water_Toon.mat";
+        private const string WindGrassPrefabPath = "Assets/Nyxis_GrassInteractionSystem/Prefab/Grass_Patch.prefab";
+        private const string PotionRedMatPath = "Assets/Assets/ToonTastic - Potion Pack/Materials/MaterialPresets/Potion_Red.mat";
+        private const string PotionBlueMatPath = "Assets/Assets/ToonTastic - Potion Pack/Materials/MaterialPresets/Potion_Blue.mat";
+        private const string PotionBottlesDir = "Assets/Assets/ToonTastic - Potion Pack/Prefabs/Bottles";
 
         [MenuItem("InTheGame/Prototipo/Construir 3 Cenas Jogaveis")]
         public static void BuildAllMenu()
@@ -126,8 +131,11 @@ namespace InTheGame.EditorTools.Prototipo
 
             var worldRoot = new GameObject("Vila_Cenario").transform;
 
-            // Fonte de cristal no centro.
+            // Fonte de cristal no centro + espelho d'água toon (ShoreLine).
             PlaceOnTerrain(worldRoot, $"{VilaDir}/praca/05-fonte-cristal.prefab", terrain, 0f, 0f, 0f, 1.0f);
+            AddWaterSurface(worldRoot, "Agua_Fonte", isDisc: true,
+                new Vector3(0f, terrain.SampleHeight(Vector3.zero) + terrain.transform.position.y + 0.78f, 0f),
+                new Vector3(3.15f, 0.04f, 3.15f));
 
             // Prédios ao redor da praça.
             PlaceOnTerrain(worldRoot, $"{VilaDir}/praca/01-padaria.prefab", terrain, 0f, 15.5f, 180f, 1.0f);
@@ -136,9 +144,10 @@ namespace InTheGame.EditorTools.Prototipo
             PlaceOnTerrain(worldRoot, $"{VilaDir}/praca/04-casa-amarela.prefab", terrain, -15.5f, -10f, 65f, 1.0f);
             PlaceOnTerrain(worldRoot, $"{VilaDir}/praca/10-torre-vigia.prefab", terrain, 18f, -14f, -45f, 1.0f);
 
-            // Barracas (Loja = barraca azul; evitamos 06-barraca-vermelha defeituosa).
+            // Barracas (Loja = barraca azul com poções ToonTastic; evitamos 06-barraca-vermelha defeituosa).
             PlaceOnTerrain(worldRoot, $"{VilaDir}/praca/07-barraca-azul.prefab", terrain, 11.5f, -2.5f, -90f, 1.05f, "Loja_BarracaAzul");
             PlaceOnTerrain(worldRoot, $"{VilaDir}/praca/08-barraca-amarela.prefab", terrain, -10.5f, 1.5f, 90f, 1.0f);
+            AddShopPotionDisplay(worldRoot, terrain, new Vector2(10.2f, -2.5f));
 
             // Detalhes da praça.
             PlaceOnTerrain(worldRoot, $"{VilaDir}/praca/14-banco-praca.prefab", terrain, -4.5f, -4.5f, 45f, 1.0f);
@@ -218,6 +227,11 @@ namespace InTheGame.EditorTools.Prototipo
                 targetScene: "Fase2_ValeDoCorrego", targetSpawnId: "FromVila",
                 label: "Vale do Córrego", glowColor: new Color(0.25f, 0.85f, 1f));
 
+            // Grama interativa Wind Grass nas áreas gramadas da Vila (fora do caminho central e prédios).
+            ScatterWindGrass(worldRoot, terrain, count: 28, minR: 6.5f, maxR: 23.5f, seed: 101,
+                exclude: (x, z) => (Mathf.Abs(x) < 4.0f && z < 4f) || (z > 10.5f && Mathf.Abs(x) < 5.5f)
+                                   || (x > 7.5f && Mathf.Abs(z + 2.5f) < 4.0f));
+
             // Spawn points.
             var spawnRoot = new GameObject("Spawns").transform;
             var receiver = spawnRoot.gameObject.AddComponent<PortalSpawnReceiver>();
@@ -270,8 +284,13 @@ namespace InTheGame.EditorTools.Prototipo
 
             var worldRoot = new GameObject("Vale_Cenario").transform;
 
-            // Estrada/cenário (evitando vale/11-arvore-redonda defeituosa).
+            // Estrada/cenário (evitando vale/11-arvore-redonda defeituosa) + córrego toon (ShoreLine).
+            AddWaterSurface(worldRoot, "Corrego_ShoreLine", isDisc: false,
+                new Vector3(0f, terrain.SampleHeight(new Vector3(0f, 0f, -18f)) + terrain.transform.position.y + 0.14f, -18f),
+                new Vector3(92f, 1f, 7.6f));
             PlaceOnTerrain(worldRoot, $"{VilaDir}/vale/03-ponte.prefab", terrain, 0f, -18f, 90f, 1.0f, "Ponte_Entrada");
+            ScatterWindGrass(worldRoot, terrain, count: 40, minR: 5.5f, maxR: 35f, seed: 202,
+                exclude: (x, z) => (z > -22.8f && z < -13.2f) || (z > 28f && Mathf.Abs(x) < 7.5f));
             PlaceOnTerrain(worldRoot, $"{VilaDir}/vale/20-placa.prefab", terrain, 4.0f, -24f, 180f, 1.0f);
             PlaceOnTerrain(worldRoot, $"{VilaDir}/vale/01-moinho.prefab", terrain, -18f, 6f, 110f, 1.0f);
             PlaceOnTerrain(worldRoot, $"{VilaDir}/vale/23-roda-dagua.prefab", terrain, -13.5f, 4f, 110f, 1.0f);
@@ -472,6 +491,7 @@ namespace InTheGame.EditorTools.Prototipo
             if (player.GetComponent<PlayerStats>() == null) player.AddComponent<PlayerStats>();
             if (player.GetComponent<PlayerCombat>() == null) player.AddComponent<PlayerCombat>();
             if (player.GetComponent<PrototypeHUD>() == null) player.AddComponent<PrototypeHUD>();
+            if (player.GetComponent<GrassInteractor>() == null) player.AddComponent<GrassInteractor>();
 
             // Salva como prefab reutilizável separado (sem sobrescrever Player_InTheGame.prefab).
             PrefabUtility.SaveAsPrefabAssetAndConnect(player, PlayerProtoPath, InteractionMode.AutomatedAction);
@@ -493,6 +513,7 @@ namespace InTheGame.EditorTools.Prototipo
             if (player.GetComponent<PlayerStats>() == null) player.AddComponent<PlayerStats>();
             if (player.GetComponent<PlayerCombat>() == null) player.AddComponent<PlayerCombat>();
             if (player.GetComponent<PrototypeHUD>() == null) player.AddComponent<PrototypeHUD>();
+            if (player.GetComponent<GrassInteractor>() == null) player.AddComponent<GrassInteractor>();
             return player;
         }
 
@@ -845,6 +866,134 @@ namespace InTheGame.EditorTools.Prototipo
             if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
             AssetDatabase.CreateAsset(mat, path);
             return mat;
+        }
+
+        private static void AddWaterSurface(Transform parent, string name, bool isDisc, Vector3 position, Vector3 scale)
+        {
+            var waterMat = AssetDatabase.LoadAssetAtPath<Material>(ShoreLineWaterMatPath);
+            if (waterMat == null)
+            {
+                Debug.LogWarning($"[PrototypeWorldBuilder] Material ShoreLine não encontrado: {ShoreLineWaterMatPath}");
+                return;
+            }
+
+            var water = GameObject.CreatePrimitive(isDisc ? PrimitiveType.Cylinder : PrimitiveType.Plane);
+            water.name = name;
+            water.transform.SetParent(parent, false);
+            water.transform.position = position;
+            // Plane padrão da Unity mede 10x10m; dividimos por 10 para bater em metros exatos.
+            water.transform.localScale = isDisc ? scale : new Vector3(scale.x / 10f, 1f, scale.z / 10f);
+            var col = water.GetComponent<Collider>();
+            if (col != null) UnityEngine.Object.DestroyImmediate(col);
+            var r = water.GetComponent<Renderer>();
+            if (r != null)
+            {
+                r.sharedMaterial = waterMat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+        }
+
+        private static void AddShopPotionDisplay(Transform parent, Terrain terrain, Vector2 centerXZ)
+        {
+            string[] bottles = {
+                "potion_spherical.prefab", "potion_heart.prefab", "potion_hexagon.prefab",
+                "potion_cone.prefab", "potion_cube.prefab", "potion_tube.prefab"
+            };
+            var redMat = MakeLitMat("Mat_Potion_Red_URP", new Color(0.92f, 0.16f, 0.24f));
+            if (redMat.HasProperty("_Smoothness")) redMat.SetFloat("_Smoothness", 0.88f);
+            var blueMat = MakeLitMat("Mat_Potion_Blue_URP", new Color(0.16f, 0.56f, 0.98f));
+            if (blueMat.HasProperty("_Smoothness")) blueMat.SetFloat("_Smoothness", 0.88f);
+
+            var group = new GameObject("Pocoes_Loja_ToonTastic").transform;
+            group.SetParent(parent, false);
+            float baseY = terrain.SampleHeight(new Vector3(centerXZ.x, 0f, centerXZ.y)) + terrain.transform.position.y;
+
+            // Prateleira/mesa rústica discreta ao lado da Mercadora para exibir as poções bem visíveis.
+            var table = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            table.name = "Bancada_Pocoes";
+            table.transform.SetParent(group, false);
+            table.transform.position = new Vector3(centerXZ.x, baseY + 0.45f, centerXZ.y - 1.85f);
+            table.transform.localScale = new Vector3(2.2f, 0.9f, 0.65f);
+            table.GetComponent<Renderer>().sharedMaterial = MakeLitMat("Mat_ShopTableWood", new Color(0.46f, 0.28f, 0.16f));
+
+            for (int i = 0; i < bottles.Length; i++)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{PotionBottlesDir}/{bottles[i]}");
+                if (prefab == null) continue;
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                go.transform.SetParent(group, false);
+                float offsetX = -0.85f + i * 0.34f;
+                go.transform.position = new Vector3(centerXZ.x + offsetX, baseY + 0.91f, centerXZ.y - 1.85f);
+                go.transform.localScale = Vector3.one * 0.42f;
+                foreach (var c in go.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+                var targetMat = (i % 2 == 0) ? redMat : blueMat;
+                if (targetMat != null)
+                {
+                    foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+                    {
+                        r.sharedMaterial = targetMat;
+                    }
+                }
+            }
+        }
+
+        private static void ScatterWindGrass(Transform parent, Terrain terrain, int count, float minR, float maxR, int seed, Func<float, float, bool> exclude)
+        {
+            var grassPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(WindGrassPrefabPath);
+            if (grassPrefab == null)
+            {
+                Debug.LogWarning($"[PrototypeWorldBuilder] Grass_Patch não encontrado: {WindGrassPrefabPath}");
+                return;
+            }
+
+            var grassMatCopy = EnsureLushGrassMaterial();
+            var group = new GameObject("Grama_WindGrass").transform;
+            group.SetParent(parent, false);
+            var rng = new System.Random(seed);
+            int placed = 0;
+            int guard = 0;
+            while (placed < count && guard < count * 8)
+            {
+                guard++;
+                float ang = (float)(rng.NextDouble() * Math.PI * 2.0);
+                float r = minR + (float)Math.Sqrt(rng.NextDouble()) * (maxR - minR);
+                float x = Mathf.Cos(ang) * r;
+                float z = Mathf.Sin(ang) * r;
+                if (exclude != null && exclude(x, z)) continue;
+
+                var go = (GameObject)PrefabUtility.InstantiatePrefab(grassPrefab);
+                go.transform.SetParent(group, false);
+                float y = terrain.SampleHeight(new Vector3(x, 0f, z)) + terrain.transform.position.y;
+                go.transform.position = new Vector3(x, y, z);
+                go.transform.rotation = Quaternion.Euler(0f, (float)(rng.NextDouble() * 360.0), 0f);
+                foreach (var c in go.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+                if (grassMatCopy != null)
+                {
+                    foreach (var ren in go.GetComponentsInChildren<Renderer>(true))
+                        ren.sharedMaterial = grassMatCopy;
+                }
+                placed++;
+            }
+        }
+
+        private static Material EnsureLushGrassMaterial()
+        {
+            string dir = $"{TerrainOutDir}/Materials";
+            EnsureFolder(dir);
+            string dstPath = $"{dir}/Mat_WindGrass_URP.mat";
+            var existing = AssetDatabase.LoadAssetAtPath<Material>(dstPath);
+            if (existing == null)
+            {
+                var src = AssetDatabase.LoadAssetAtPath<Material>("Assets/Nyxis_GrassInteractionSystem/Mat/Custom_URP_Genshin_Grass_Unity6.mat");
+                if (src == null) return null;
+                existing = new Material(src);
+                AssetDatabase.CreateAsset(existing, dstPath);
+            }
+            if (existing.HasProperty("_BottomColor")) existing.SetColor("_BottomColor", new Color(0.14f, 0.42f, 0.14f, 1f));
+            if (existing.HasProperty("_TopColor")) existing.SetColor("_TopColor", new Color(0.50f, 0.88f, 0.30f, 1f));
+            if (existing.HasProperty("_ShadowTint")) existing.SetColor("_ShadowTint", new Color(0.10f, 0.28f, 0.18f, 1f));
+            EditorUtility.SetDirty(existing);
+            return existing;
         }
 
         private static void EnsureFolder(string assetPath)

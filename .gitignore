@@ -59,3 +59,13 @@ Assets/Kits/Textures.meta
 # FBXs dos inimigos (mantidos localmente e no Google Drive; prefabs e atlas ficam versionados)
 Assets/Inimigos/*.fbx
 Assets/Inimigos/*.fbx.meta
+
+# Pacotes da Unity Asset Store (ficam locais; nunca subir em repo público)
+Assets/Assets/
+Assets/Assets.meta
+Assets/HardArtcore/
+Assets/HardArtcore.meta
+Assets/Kevin Iglesias/
+Assets/Kevin Iglesias.meta
+Assets/Nyxis_GrassInteractionSystem/
+Assets/Nyxis_GrassInteractionSystem.meta

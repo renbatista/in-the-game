@@ -26,14 +26,18 @@ namespace InTheGame.RPG
         private float _nextAttackTime;
         private float _nextSpecialTime;
         private Transform _visualRoot;
+        private Animator _animator;
         private Coroutine _swingRoutine;
         private PlayerStats _playerStats;
+
+        private static readonly int AttackMeleeHash = Animator.StringToHash("AttackMelee");
+        private static readonly int AttackSpecialHash = Animator.StringToHash("AttackSpecial");
 
         private void Awake()
         {
             _playerStats = GetComponent<PlayerStats>();
-            Animator anim = GetComponentInChildren<Animator>(true);
-            _visualRoot = anim != null ? anim.transform : transform;
+            _animator = GetComponentInChildren<Animator>(true);
+            _visualRoot = _animator != null ? _animator.transform : transform;
         }
 
         private void Update()
@@ -101,6 +105,12 @@ namespace InTheGame.RPG
 
             if (_swingRoutine != null) StopCoroutine(_swingRoutine);
             _swingRoutine = StartCoroutine(PlaySwingFeedback(cls, isSpecial));
+
+            // Dispara animação Humanoid real do Kevin Iglesias no Guerreiro (ou golpe especial).
+            if (_animator != null && cls == PlayerClass.Guerreiro)
+            {
+                _animator.SetTrigger(isSpecial ? AttackSpecialHash : AttackMeleeHash);
+            }
 
             if (cls == PlayerClass.Guerreiro)
             {
