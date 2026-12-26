@@ -6,6 +6,18 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Cenas/Fase0_Quarto.unity
+    guid: d6b5224f041e8f345a2fdbab63adf3fb
+  - enabled: 1
+    path: Assets/Cenas/Fase1_Vila.unity
+    guid: 4d3fe72b8406a6a409f7edec63039827
+  - enabled: 1
+    path: Assets/Cenas/Fase2_ValeDoCorrego.unity
+    guid: daa5ad4bfff3ff34cabce6b622f954c6
+  - enabled: 1
+    path: Assets/Cenas/Fase3_CovilDoTroll.unity
+    guid: e5fc83c114284dd408644a6db369b03f
+  - enabled: 1
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05
   m_configObjects:

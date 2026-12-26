@@ -55,3 +55,7 @@ Assets/Kits/Skinned/
 Assets/Kits/Skinned.meta
 Assets/Kits/Textures/
 Assets/Kits/Textures.meta
+
+# FBXs dos inimigos (mantidos localmente e no Google Drive; prefabs e atlas ficam versionados)
+Assets/Inimigos/*.fbx
+Assets/Inimigos/*.fbx.meta

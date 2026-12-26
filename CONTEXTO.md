@@ -2,7 +2,26 @@
 
 Estado atual do projeto para alinhamento rápido entre Renan, Gemini (Antigravity), Codex e Jorge (Muse).
 
-**Última atualização:** 2026-12-24
+**Última atualização:** 2026-12-26
+
+## 0. Protótipo jogável completo (26/12/2026)
+
+Construído e testado em Play Mode seguindo o roteiro aprovado pelo Renan:
+
+- **Ordem das cenas em `EditorBuildSettings`:**
+  1. `Assets/Cenas/Fase0_Quarto.unity` — Introdução POV no quarto (caneca de café → PC → biblioteca com saldo R$ 20,00 e anúncio oculto *In The Game* → compra/instalação/JOGAR → efeito de sucção para tela → seleção de classe com status reais Nv 1).
+  2. `Assets/Cenas/Fase1_Vila.unity` — Vila cercada (hub) com `Mestre da Vila` (3 missões encadeadas: 3 Slimes → 2 Goblins + 2 Demônios → Troll), `Mercadora` (Loja: Poção Vida/Mana 15g), `Estalajadeiro` (Pousada 20g), 3 aldeões com falas genéricas, barreira seletiva no portão (`MonsterBlocker`: Player passa, inimigos ficam bloqueados) e portal para o Vale.
+  3. `Assets/Cenas/Fase2_ValeDoCorrego.unity` — Área de farm fora da vila com 4 Slimes, 3 Goblins, 3 Demônios Voadores (escalam a cada 3 níveis do jogador: faixas `1–3`, `4–6`, `7–9`, `10`), ponte, moinho, boca da caverna (`05-caverna-portal`) e portais de volta/chefe.
+  4. `Assets/Cenas/Fase3_CovilDoTroll.unity` — Arena fechada (`10-arena-runa`) com o chefe **Troll** fixo no nível 10 (`520 HP`, sem respawn) e portal de retorno.
+  5. `Assets/Scenes/SampleScene.unity` — preservada.
+- **Sistemas em `Assets/Scripts/RPG/` e `Assets/Scripts/Intro/`:** `GameSession.cs`, `PlayerStats.cs`, `PlayerCombat.cs`, `EnemyController.cs`, `NpcInteractable.cs`, `PrototypeHUD.cs`, `BedroomIntroController.cs` e `Assets/Scripts/World/MonsterBlocker.cs`.
+- **Inimigos CC0 (`Ultimate Monsters` / Quaternius):** 4 prefabs em `Assets/Prefabs/Inimigos/` (`PF_Inimigo_Slime`, `PF_Inimigo_Goblin`, `PF_Inimigo_DemonioVoador`, `PF_Chefe_Troll`) com `M_MonstersAtlas.mat`, `AnimatorController`s mapeados aos clipes reais e `License.txt` (CC0). Os `.fbx` brutos ficam locais/Drive e ignorados em `.gitignore`.
+- **Protagonista reutilizável:** `Assets/Prefabs/Player_Prototipo.prefab` (base `Player_InTheGame` + 3 kits skinned via `ClassKitsSetup` + `PlayerStats`, `PlayerCombat`, `PrototypeHUD`).
+- **Builders:** `Assets/Scripts/Editor/Inimigos/EnemyPrefabsSetup.cs`, `Assets/Scripts/Editor/Prototipo/PrototypeWorldBuilder.cs`, `Assets/Scripts/Editor/Prototipo/BedroomIntroBuilder.cs`.
+- **Remoções pedidas:** removidos `Fase1_PracaDaPadaria.unity`, `Fase1PracaBuilder.cs` e `Fase1_PracaTerrainData.asset` (reaproveitando os assets em `Assets/Prefabs/Vila/`, `Assets/Kits/`, `Assets/Personagem/`).
+- **Provas visuais em `Capturas/`:** `inimigos-escala.png`, `fase0-quarto-pc.png`, `fase1-vila.png`, `fase2-vale-farm.png`, `fase3-covil-troll.png`.
+
+---
 
 ## 1. Resumo executivo
 
