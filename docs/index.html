@@ -696,6 +696,7 @@
 
   <script type="module">
     import * as THREE from 'https://unpkg.com/three@0.170.0/build/three.module.js';
+    import { GLTFLoader } from 'https://unpkg.com/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 
     // =========================================================================
     // 1. CONSTANTES E ESTADO DO RPG (mesmas regras da Unity)
@@ -1336,11 +1337,94 @@
     bodyRig.add(kitMago, kitGuerreiro, kitArqueiro);
     scene.add(player);
 
-    const refreshPlayerKit = () => {
-      kitMago.visible = state.playerClass === 'Mago';
-      kitGuerreiro.visible = state.playerClass === 'Guerreiro';
-      kitArqueiro.visible = state.playerClass === 'Arqueiro';
+    // Modelos GLB anime reais com ossos e clipes Idle / Run / Attack (mantém bodyRig como fallback)
+    const gltfLoader = new GLTFLoader();
+    const glbModels = {}; // { [className]: { root, mixer, actions: { Idle, Run, Attack }, currentName, attacking } }
+    const GLB_PATHS = {
+      Guerreiro: './assets/guerreiro-anime.glb',
+      Arqueiro: './assets/arqueiro-anime.glb',
+      Mago: './assets/mago-anime.glb'
     };
+
+    const playModelAction = (entry, name, fadeSec = 0.14) => {
+      if (!entry || !entry.actions[name]) return;
+      if (entry.currentName === name && name !== 'Attack') return;
+      const next = entry.actions[name];
+      const prev = entry.currentName ? entry.actions[entry.currentName] : null;
+      next.reset();
+      if (name === 'Attack') {
+        next.setLoop(THREE.LoopOnce, 1);
+        next.clampWhenFinished = false;
+        entry.attacking = true;
+      } else {
+        next.setLoop(THREE.LoopRepeat, Infinity);
+      }
+      if (prev && prev !== next) {
+        prev.crossFadeTo(next, fadeSec, false);
+      }
+      next.play();
+      entry.currentName = name;
+    };
+
+    const refreshPlayerKit = () => {
+      const activeEntry = glbModels[state.playerClass];
+      Object.entries(glbModels).forEach(([cls, entry]) => {
+        entry.root.visible = (cls === state.playerClass);
+      });
+      if (activeEntry) {
+        bodyRig.visible = false;
+        playModelAction(activeEntry, 'Idle', 0.08);
+      } else {
+        bodyRig.visible = true;
+        kitMago.visible = state.playerClass === 'Mago';
+        kitGuerreiro.visible = state.playerClass === 'Guerreiro';
+        kitArqueiro.visible = state.playerClass === 'Arqueiro';
+      }
+    };
+
+    // Carrega os 3 GLBs em segundo plano (sem travar a tela inicial)
+    Object.entries(GLB_PATHS).forEach(([cls, url]) => {
+      gltfLoader.load(
+        url,
+        (gltf) => {
+          const root = gltf.scene;
+          root.traverse((obj) => {
+            if (obj.isMesh) {
+              obj.castShadow = true;
+              obj.receiveShadow = true;
+            }
+          });
+          // Normaliza a altura para 1,80m com os pés exatamente em y = 0
+          const box = new THREE.Box3().setFromObject(root);
+          const size = box.getSize(new THREE.Vector3());
+          const scale = 1.80 / Math.max(size.y, 0.01);
+          root.scale.setScalar(scale);
+          root.updateMatrixWorld(true);
+          const scaledBox = new THREE.Box3().setFromObject(root);
+          root.position.y -= scaledBox.min.y;
+          root.visible = false;
+          player.add(root);
+
+          const mixer = new THREE.AnimationMixer(root);
+          const actions = {};
+          gltf.animations.forEach((clip) => {
+            actions[clip.name] = mixer.clipAction(clip);
+          });
+          const entry = { root, mixer, actions, currentName: null, attacking: false };
+          mixer.addEventListener('finished', () => {
+            entry.attacking = false;
+            playModelAction(entry, 'Idle', 0.14);
+          });
+          glbModels[cls] = entry;
+          if (state.playerClass === cls) refreshPlayerKit();
+        },
+        undefined,
+        () => {
+          // Fallback silencioso: mantém o boneco procedural se offline ou sem o arquivo
+          console.warn(`Não foi possível carregar ${url}; mantendo fallback procedural.`);
+        }
+      );
+    });
 
     // =========================================================================
     // 6. VILA CERCADA, VALE DO CÓRREGO E COVIL DO TROLL
@@ -2048,6 +2132,10 @@
         player.rotation.y = Math.atan2(target.group.position.x - player.position.x, target.group.position.z - player.position.z);
       }
       swingTimer = 0.22;
+      const activeGlb = glbModels[state.playerClass];
+      if (activeGlb && activeGlb.actions.Attack) {
+        playModelAction(activeGlb, 'Attack', 0.08);
+      }
 
       const fx = Math.sin(player.rotation.y);
       const fz = Math.cos(player.rotation.y);
@@ -2271,17 +2359,25 @@
         isMoving = true;
       }
 
-      const walkSwing = isMoving ? Math.sin(now * 10) * 0.45 : 0;
-      legL.rotation.x = walkSwing; legR.rotation.x = -walkSwing;
-      armL.rotation.x = -walkSwing * 0.7; armR.rotation.x = walkSwing * 0.7;
-      grimoire.position.y = 1.28 + Math.sin(now * 3) * 0.1;
-      grimoire.rotation.y = now * 1.1;
-      staffGem.rotation.y = now * 2.1;
-      if (swingTimer > 0) {
-        swingTimer -= dt;
-        bodyRig.rotation.y = Math.sin((swingTimer / 0.22) * Math.PI) * 0.7;
+      const activeGlb = glbModels[state.playerClass];
+      if (activeGlb) {
+        activeGlb.mixer.update(dt);
+        if (!activeGlb.attacking) {
+          playModelAction(activeGlb, isMoving ? 'Run' : 'Idle', 0.14);
+        }
       } else {
-        bodyRig.rotation.y = 0;
+        const walkSwing = isMoving ? Math.sin(now * 10) * 0.45 : 0;
+        legL.rotation.x = walkSwing; legR.rotation.x = -walkSwing;
+        armL.rotation.x = -walkSwing * 0.7; armR.rotation.x = walkSwing * 0.7;
+        grimoire.position.y = 1.28 + Math.sin(now * 3) * 0.1;
+        grimoire.rotation.y = now * 1.1;
+        staffGem.rotation.y = now * 2.1;
+        if (swingTimer > 0) {
+          swingTimer -= dt;
+          bodyRig.rotation.y = Math.sin((swingTimer / 0.22) * Math.PI) * 0.7;
+        } else {
+          bodyRig.rotation.y = 0;
+        }
       }
 
       fCrystal.rotation.y = now * 1.3;
