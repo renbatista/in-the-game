@@ -41,3 +41,15 @@ crashlytics-build.properties
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Assets pesados da vila (mantidos localmente e no Google Drive)
+Assets/Vila/
+Assets/Vila.meta
+
+# Kits de classe pesados (GLBs originais, FBXs limpos e texturas 4K ficam locais / no Drive)
+Assets/Kits/Originais/
+Assets/Kits/Originais.meta
+Assets/Kits/Limpos/
+Assets/Kits/Limpos.meta
+Assets/Kits/Textures/
+Assets/Kits/Textures.meta
