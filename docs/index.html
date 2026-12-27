@@ -705,6 +705,7 @@
   <script type="module">
     import * as THREE from 'three';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
     // =========================================================================
     // 1. CONSTANTES E ESTADO DO RPG (mesmas regras da Unity)
@@ -1189,37 +1190,306 @@
       return { x, z, radius: 2.05, label, targetZone, spawnX, spawnZ, spawnYaw, mesh: ring };
     };
 
-    // NPC estilizado anime com rosto expressivo, pernas, túnica e chapéu/cabelo único.
+    // Configuracao visual de cada NPC humano sobre o mesmo corpo mannequin-base.glb
+    const NPC_STYLES = {
+      'Mestre da Vila': {
+        skin: 0xd9a77e, heightScale: 1.03, tunic: 0x2959c8, belt: 0xfacc15, hat: 0xfacc15, hatType: 'crown',
+        shoulders: 0xf59e0b, patrol: null
+      },
+      'Mercadora': {
+        skin: 0xb97c52, heightScale: 0.97, vest: 0x0f9d6b, skirt: 0x166534, hat: 0xfde047, hatType: 'band',
+        patrol: null
+      },
+      'Estalajadeiro': {
+        skin: 0xf0c2a8, heightScale: 1.01, tunic: 0xb9375e, apron: 0xfef3c7, hat: 0x7f1d3a, hatType: 'beret',
+        patrol: null
+      },
+      'Padeiro': {
+        skin: 0xc98f66, heightScale: 0.99, vest: 0xf8fafc, apron: 0xe2e8f0, hat: 0xffffff, hatType: 'chef',
+        patrol: null
+      },
+      'Guarda Lucas': {
+        skin: 0x70462c, heightScale: 1.03, vest: 0x64748b, belt: 0x334155, hat: 0x94a3b8, hatType: 'helmet',
+        shoulders: 0x94a3b8,
+        // Patrulha de guarda em frente ao portao sul
+        patrol: { x0: -4.2, z0: -18.5, x1: 4.2, z1: -18.5, speed: 1.55 }
+      },
+      'Moradora Clara': {
+        skin: 0xf2c9a6, heightScale: 0.97, tunic: 0x8b5cf6, skirt: 0xa78bfa, hat: 0xf472b6, hatType: 'sunhat',
+        // Passeio lateral suave na praca (aparece andando perto da fonte e do Mestre!)
+        patrol: { x0: -5.4, z0: -2.2, x1: -2.1, z1: -2.2, speed: 1.35 }
+      }
+    };
+
+    // NPC estilizado: usa fallback simples até mannequin-base.glb carregar uma única vez.
     const addNpcVisual = (parent, name, role, x, z, bodyColor, hairColor, hatColor, eyeColor, lines = []) => {
       const g = new THREE.Group();
       g.position.set(x, 0, z);
-      // Pernas
-      addCyl(g, 0.11, 0.10, 0.52, -0.14, 0.26, 0, 0x262335, 8, true);
-      addCyl(g, 0.11, 0.10, 0.52, 0.14, 0.26, 0, 0x262335, 8, true);
-      // Túnica/roupa
-      addCyl(g, 0.28, 0.42, 0.88, 0, 0.88, 0, bodyColor, 10, true);
-      // Cabeça + rosto anime
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 16), mat(0xf5cfb0));
-      head.position.y = 1.62;
-      head.castShadow = true;
-      addOutline(head, 1.055);
-      g.add(head);
-      const face = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.46, 0.44),
-        new THREE.MeshBasicMaterial({ map: createAnimeFaceTexture({ eyeColor, blush: true, smile: true }), transparent: true })
-      );
-      face.position.set(0, 1.60, 0.29);
-      g.add(face);
-      // Cabelo anime estilizado
-      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58), mat(hairColor));
-      hair.position.set(0, 1.67, -0.03);
-      addOutline(hair, 1.05);
-      g.add(hair);
-      if (hatColor) {
-        addCyl(g, 0.26, 0.36, 0.18, 0, 1.98, 0, hatColor, 10, true);
-      }
+
+      // Fallback temporário leve enquanto o GLB baixa
+      const fallback = new THREE.Group();
+      addCyl(fallback, 0.28, 0.38, 1.25, 0, 0.62, 0, bodyColor, 10, true);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), mat(0xf2c9a6));
+      head.position.y = 1.52;
+      fallback.add(head);
+      g.add(fallback);
       parent.add(g);
-      return { name, role, x, z, lines, group: g };
+
+      const style = NPC_STYLES[name] || { skin: 0xe6b89c, heightScale: 1.0, tunic: bodyColor, hat: hatColor, hatType: 'band', patrol: null };
+      return {
+        name,
+        role,
+        x,
+        z,
+        homeX: x,
+        homeZ: z,
+        lines,
+        style,
+        group: g,
+        fallback,
+        mannequin: null, // preenchido quando mannequin-base.glb terminar de carregar
+        phase: Math.random() * Math.PI * 2,
+        patrolDir: 1,
+        walking: false,
+        facingYaw: Math.atan2(0 - x, -11 - z)
+      };
+    };
+
+    // Métricas globais para prova de performance no navegador
+    window.__npcDebug = { count: 0, converted: 0, loadMs: 0, scaleFactor: 0, rawHeight: 0, fps: 0, npcs: [] };
+
+    const AXIS_X = new THREE.Vector3(1, 0, 0);
+    const AXIS_Y = new THREE.Vector3(0, 1, 0);
+    const AXIS_Z = new THREE.Vector3(0, 0, 1);
+
+    // Converte material do mannequin para MeshToonMaterial sem destruir a textura original
+    const toToonSkinMaterial = (origMat, skinHex) => {
+      const opts = { color: skinHex, gradientMap: toonGradient };
+      if (origMat && origMat.map) opts.map = origMat.map;
+      if (origMat && origMat.normalMap) opts.normalMap = origMat.normalMap;
+      return new THREE.MeshToonMaterial(opts);
+    };
+
+    // Prende uma peça de roupa (medida em metros reais do personagem) diretamente ao osso
+    // Sem depender da escala interna do Sketchfab (0.101) nem do finalScale do clone!
+    const attachGarmentToBone = (root, bone, offsetMeters, mesh, finalScale) => {
+      root.updateMatrixWorld(true);
+      const invFinal = 1 / finalScale;
+      const rootInv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+      const relBone = new THREE.Matrix4().multiplyMatrices(rootInv, bone.matrixWorld);
+      const relBoneInv = relBone.clone().invert();
+      const anchor = new THREE.Group();
+      anchor.applyMatrix4(relBoneInv);
+      // Wrapper interno compensa finalScale do clone para manter tamanho e posição em metros exatos
+      const meterSpace = new THREE.Group();
+      meterSpace.scale.setScalar(invFinal);
+      mesh.position.set(offsetMeters[0], offsetMeters[1], offsetMeters[2]);
+      meterSpace.add(mesh);
+      anchor.add(meterSpace);
+      bone.add(anchor);
+      return anchor;
+    };
+
+    const buildNpcGarments = (root, boneMap, style, finalScale) => {
+      const spine = boneMap['Spine_Bone_01']?.bone;
+      const hip = boneMap['Hip_Bone_00']?.bone;
+      const head = boneMap['Head_Bone_02']?.bone;
+      const pieces = [];
+      const hs = style.heightScale;
+
+      const makeToonPiece = (geo, color, outlineScale = 1.045) => {
+        const m = new THREE.Mesh(geo, mat(color));
+        m.castShadow = true;
+        m.receiveShadow = true;
+        addOutline(m, outlineScale);
+        return m;
+      };
+
+      if (spine && style.tunic) {
+        const tunic = makeToonPiece(new THREE.CylinderGeometry(0.185 * hs, 0.215 * hs, 0.38 * hs, 12), style.tunic);
+        tunic.scale.set(1.06, 1.0, 0.72);
+        attachGarmentToBone(root, spine, [0, 1.24 * hs, -0.02 * hs], tunic, finalScale);
+        pieces.push('tunic');
+      }
+      if (spine && style.vest) {
+        const vest = makeToonPiece(new THREE.BoxGeometry(0.36 * hs, 0.37 * hs, 0.25 * hs), style.vest);
+        attachGarmentToBone(root, spine, [0, 1.24 * hs, -0.02 * hs], vest, finalScale);
+        pieces.push('vest');
+      }
+      if (spine && style.shoulders) {
+        const shL = makeToonPiece(new THREE.SphereGeometry(0.105 * hs, 10, 8), style.shoulders);
+        shL.scale.set(1.18, 0.72, 1.05);
+        attachGarmentToBone(root, spine, [0.205 * hs, 1.38 * hs, -0.01 * hs], shL, finalScale);
+        const shR = shL.clone();
+        attachGarmentToBone(root, spine, [-0.205 * hs, 1.38 * hs, -0.01 * hs], shR, finalScale);
+        pieces.push('shoulders');
+      }
+      if (hip && style.belt) {
+        const belt = makeToonPiece(new THREE.CylinderGeometry(0.175 * hs, 0.175 * hs, 0.08 * hs, 12), style.belt);
+        belt.scale.set(1.08, 1.0, 0.78);
+        attachGarmentToBone(root, hip, [0, 1.00 * hs, -0.02 * hs], belt, finalScale);
+        pieces.push('belt');
+      }
+      if (hip && style.skirt) {
+        const skirt = makeToonPiece(new THREE.CylinderGeometry(0.175 * hs, 0.295 * hs, 0.42 * hs, 14), style.skirt);
+        skirt.scale.set(1.02, 1.0, 0.85);
+        attachGarmentToBone(root, hip, [0, 0.83 * hs, -0.02 * hs], skirt, finalScale);
+        pieces.push('skirt');
+      }
+      if (hip && style.apron) {
+        const apron = makeToonPiece(new THREE.BoxGeometry(0.26 * hs, 0.42 * hs, 0.05 * hs), style.apron);
+        attachGarmentToBone(root, hip, [0, 0.86 * hs, 0.13 * hs], apron, finalScale);
+        pieces.push('apron');
+      }
+      if (head && style.hat) {
+        if (style.hatType === 'crown') {
+          const hat = makeToonPiece(new THREE.CylinderGeometry(0.145 * hs, 0.12 * hs, 0.11 * hs, 6), style.hat);
+          attachGarmentToBone(root, head, [0, 1.77 * hs, -0.01 * hs], hat, finalScale);
+        } else if (style.hatType === 'chef') {
+          const band = makeToonPiece(new THREE.CylinderGeometry(0.125 * hs, 0.125 * hs, 0.12 * hs, 10), style.hat);
+          attachGarmentToBone(root, head, [0, 1.76 * hs, -0.01 * hs], band, finalScale);
+          const puff = makeToonPiece(new THREE.SphereGeometry(0.145 * hs, 10, 8), style.hat);
+          puff.scale.set(1.0, 0.78, 1.0);
+          attachGarmentToBone(root, head, [0, 1.87 * hs, -0.01 * hs], puff, finalScale);
+        } else if (style.hatType === 'helmet') {
+          const helm = makeToonPiece(new THREE.SphereGeometry(0.155 * hs, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.56), style.hat);
+          attachGarmentToBone(root, head, [0, 1.65 * hs, -0.01 * hs], helm, finalScale);
+          const crest = makeToonPiece(new THREE.BoxGeometry(0.05 * hs, 0.11 * hs, 0.23 * hs), 0xe11d48);
+          attachGarmentToBone(root, head, [0, 1.81 * hs, -0.01 * hs], crest, finalScale);
+        } else if (style.hatType === 'sunhat') {
+          const brim = makeToonPiece(new THREE.CylinderGeometry(0.24 * hs, 0.24 * hs, 0.035 * hs, 14), style.hat);
+          attachGarmentToBone(root, head, [0, 1.73 * hs, -0.01 * hs], brim, finalScale);
+          const top = makeToonPiece(new THREE.CylinderGeometry(0.12 * hs, 0.135 * hs, 0.105 * hs, 12), style.hat);
+          attachGarmentToBone(root, head, [0, 1.79 * hs, -0.01 * hs], top, finalScale);
+        } else if (style.hatType === 'beret') {
+          const beret = makeToonPiece(new THREE.SphereGeometry(0.155 * hs, 12, 8), style.hat);
+          beret.scale.set(1.14, 0.44, 1.14);
+          attachGarmentToBone(root, head, [0.02 * hs, 1.76 * hs, -0.01 * hs], beret, finalScale);
+        } else {
+          const band = makeToonPiece(new THREE.TorusGeometry(0.13 * hs, 0.032 * hs, 6, 14), style.hat);
+          band.rotation.x = Math.PI / 2;
+          attachGarmentToBone(root, head, [0, 1.72 * hs, -0.01 * hs], band, finalScale);
+        }
+        pieces.push(`hat:${style.hatType}`);
+      }
+      return pieces;
+    };
+
+    const rotateBoneCharAxis = (boneEntry, axis, angleRad) => {
+      if (!boneEntry) return;
+      const qChar = new THREE.Quaternion().setFromAxisAngle(axis, angleRad);
+      const qLocal = boneEntry.restWorldQuatInv.clone().multiply(qChar).multiply(boneEntry.restWorldQuat);
+      // premultiply garante que o giro (swing em X) aconteça DEPOIS de abaixar o braço (drop em Z)
+      boneEntry.deltaQuat.premultiply(qLocal);
+    };
+
+    // Carrega mannequin-base.glb UMA ÚNICA VEZ e clona para os 6 NPCs humanos
+    const loadMannequinNpcs = () => {
+      const startMs = performance.now();
+      gltfLoader.load(
+        './assets/mannequin-base.glb',
+        (gltf) => {
+          const loadMs = Math.round(performance.now() - startMs);
+          const template = gltf.scene;
+
+          // Mede altura original exata (não usa a animação "Posing Examples")
+          template.updateMatrixWorld(true);
+          const rawBox = new THREE.Box3();
+          template.traverse((obj) => {
+            if (obj.isMesh && obj.name !== 'Icosphere') {
+              rawBox.expandByObject(obj);
+            }
+          });
+          const rawHeight = Math.max(0.01, rawBox.getSize(new THREE.Vector3()).y);
+          const baseScale = 1.75 / rawHeight;
+
+          window.__npcDebug.rawHeight = Number(rawHeight.toFixed(3));
+          window.__npcDebug.scaleFactor = Number(baseScale.toFixed(5));
+          window.__npcDebug.loadMs = loadMs;
+          window.__npcDebug.count = villageNpcs.length;
+          window.__npcDebug.npcs = [];
+
+          villageNpcs.forEach((npc) => {
+            const clone = SkeletonUtils.clone(template);
+            const finalScale = baseScale * npc.style.heightScale;
+            clone.scale.setScalar(finalScale);
+            clone.updateMatrixWorld(true);
+
+            // Alinha pés exatamente em Y = 0 e oculta eventual Icosphere auxiliar
+            const cBox = new THREE.Box3();
+            clone.traverse((obj) => {
+              if (obj.isMesh) {
+                if (obj.name === 'Icosphere') {
+                  obj.visible = false;
+                  return;
+                }
+                obj.castShadow = true;
+                obj.receiveShadow = true;
+                obj.material = toToonSkinMaterial(obj.material, npc.style.skin);
+                // Evita culling prematuro em pose animada
+                obj.frustumCulled = false;
+                cBox.expandByObject(obj);
+              }
+            });
+            if (Number.isFinite(cBox.min.y)) {
+              clone.position.y -= cBox.min.y;
+            }
+            clone.updateMatrixWorld(true);
+
+            // Mapeia os 16 ossos em pose de repouso (para animação procedural em eixos do personagem)
+            const boneMap = {};
+            clone.traverse((obj) => {
+              if (obj.isBone) {
+                const restWorldQuat = new THREE.Quaternion();
+                obj.getWorldQuaternion(restWorldQuat);
+                boneMap[obj.name] = {
+                  bone: obj,
+                  restLocalQuat: obj.quaternion.clone(),
+                  restLocalPos: obj.position.clone(),
+                  restWorldQuat,
+                  restWorldQuatInv: restWorldQuat.clone().invert(),
+                  deltaQuat: new THREE.Quaternion()
+                };
+              }
+            });
+
+            // Acopla roupas simples aos ossos ANTES de sair da T-pose
+            const pieces = buildNpcGarments(clone, boneMap, npc.style, finalScale);
+
+            npc.fallback.visible = false;
+            npc.group.add(clone);
+            npc.group.rotation.y = npc.facingYaw;
+            npc.mannequin = {
+              root: clone,
+              boneMap,
+              hip: boneMap['Hip_Bone_00'],
+              spine: boneMap['Spine_Bone_01'],
+              head: boneMap['Head_Bone_02'],
+              armUR: boneMap['Arm_Upper_Bone_R_03'],
+              armLR: boneMap['Arm_Lower_Bone_R_04'],
+              armUL: boneMap['Arm_Upper_Bone_L_06'],
+              armLL: boneMap['Arm_Lower_Bone_L_07'],
+              legUL: boneMap['Leg_Upper_Bone_L_09'],
+              legLL: boneMap['Leg_Lower_Bone_L_010'],
+              legUR: boneMap['Leg_Upper_Bone_R_012'],
+              legLR: boneMap['Leg_Lower_Bone_R_013']
+            };
+
+            window.__npcDebug.converted++;
+            window.__npcDebug.npcs.push({
+              name: npc.name,
+              heightScale: npc.style.heightScale,
+              finalMeters: Number((1.75 * npc.style.heightScale).toFixed(2)),
+              pieces,
+              hasPatrol: Boolean(npc.style.patrol)
+            });
+          });
+        },
+        undefined,
+        (err) => {
+          console.warn('Falha ao carregar mannequin-base.glb; mantendo fallback:', err);
+        }
+      );
     };
 
     // =========================================================================
@@ -1518,10 +1788,11 @@
         'A barreira rúnica deixa só pessoas passarem. Nenhum monstro entra!',
         'Siga pelo portão sul para chegar ao Vale do Córrego.'
       ]),
-      addNpcVisual(villageGroup, 'Moradora Clara', 'villager', -7.2, -0.5, 0x8b5cf6, 0xff9ec7, null, '#c084fc', [
+      addNpcVisual(villageGroup, 'Moradora Clara', 'villager', -5.4, -2.2, 0x8b5cf6, 0xff9ec7, null, '#c084fc', [
         'Você surgiu do nada na fonte! Fale com o Mestre da Vila para começar.'
       ])
     );
+    loadMannequinNpcs();
     portals.village.push(addPortalVisual(villageGroup, 0, -27.5, 0x38e2ff, 'Vale do Córrego', 'farm', 0, -26, 0));
 
     // --- VALE DO CÓRREGO ---
@@ -2268,11 +2539,20 @@
     };
 
     const clock = new THREE.Clock();
+    let fpsFrames = 0;
+    let fpsAccum = 0;
 
     const animate = () => {
       requestAnimationFrame(animate);
       const dt = Math.min(0.05, clock.getDelta());
       const now = clock.elapsedTime;
+      fpsFrames++;
+      fpsAccum += dt;
+      if (fpsAccum >= 1.0) {
+        window.__npcDebug.fps = Math.round(fpsFrames / fpsAccum);
+        fpsFrames = 0;
+        fpsAccum = 0;
+      }
 
       // Água anime rolando, nuvens e pétalas sempre vivos
       waterTex.offset.x = (now * 0.14) % 1;
@@ -2536,12 +2816,85 @@
       if (state.zone === 'village') {
         let bestD = 3.5;
         for (const n of villageNpcs) {
+          // Patrulha/passeio dos NPCs com rotina (pausa quando em diálogo)
+          const pt = n.style.patrol;
+          if (pt && state.activeNpc !== n && !state.modalOpen) {
+            const tx = n.patrolDir > 0 ? pt.x1 : pt.x0;
+            const tz = n.patrolDir > 0 ? pt.z1 : pt.z0;
+            const dx = tx - n.x;
+            const dz = tz - n.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist < 0.12) {
+              n.patrolDir *= -1;
+            } else {
+              const step = pt.speed * dt;
+              n.x += (dx / dist) * step;
+              n.z += (dz / dist) * step;
+              n.group.position.x = n.x;
+              n.group.position.z = n.z;
+              n.facingYaw = Math.atan2(dx, dz);
+              n.group.rotation.y = n.facingYaw;
+            }
+            n.walking = true;
+          } else {
+            n.walking = false;
+            n.group.rotation.y = n.facingYaw;
+          }
+
+          // Movimento procedural nos ossos do mannequin (zero T-pose!)
+          if (n.mannequin) {
+            const m = n.mannequin;
+            const allBones = [m.hip, m.spine, m.head, m.armUR, m.armLR, m.armUL, m.armLL, m.legUL, m.legLL, m.legUR, m.legLR];
+            allBones.forEach((b) => { if (b) b.deltaQuat.identity(); });
+
+            const t = now + n.phase;
+            const breath = Math.sin(t * 2.1);
+
+            // Abaixa braços ao longo do corpo saindo da T-pose
+            const armDrop = n.walking ? 1.24 : 1.30;
+            rotateBoneCharAxis(m.armUR, AXIS_Z, armDrop);
+            rotateBoneCharAxis(m.armUL, AXIS_Z, -armDrop);
+
+            if (n.walking) {
+              const stride = Math.sin(t * 7.2);
+              const opp = -stride;
+              // Pernas em oposição + flexão de joelho para trás
+              rotateBoneCharAxis(m.legUL, AXIS_X, -stride * 0.50);
+              rotateBoneCharAxis(m.legLL, AXIS_X, Math.max(0.08, stride * 0.58));
+              rotateBoneCharAxis(m.legUR, AXIS_X, -opp * 0.50);
+              rotateBoneCharAxis(m.legLR, AXIS_X, Math.max(0.08, opp * 0.58));
+              // Braços em oposição às pernas + leve dobra de cotovelo
+              rotateBoneCharAxis(m.armUR, AXIS_X, -stride * 0.42);
+              rotateBoneCharAxis(m.armLR, AXIS_X, -0.28);
+              rotateBoneCharAxis(m.armUL, AXIS_X, -opp * 0.42);
+              rotateBoneCharAxis(m.armLL, AXIS_X, -0.28);
+              // Inclinação e balanço suave do tronco
+              rotateBoneCharAxis(m.spine, AXIS_X, 0.08);
+              rotateBoneCharAxis(m.spine, AXIS_Y, stride * 0.06);
+              if (m.hip) m.hip.bone.position.y = m.hip.restLocalPos.y + Math.abs(Math.cos(t * 7.2)) * 0.45;
+            } else {
+              // Idle vivo: respiração no tronco, leve movimento de cabeça e balanço sutil de braços
+              rotateBoneCharAxis(m.spine, AXIS_X, breath * 0.035);
+              rotateBoneCharAxis(m.head, AXIS_Y, Math.sin(t * 0.85) * 0.14);
+              rotateBoneCharAxis(m.head, AXIS_X, breath * 0.02);
+              rotateBoneCharAxis(m.armUR, AXIS_X, breath * 0.055);
+              rotateBoneCharAxis(m.armUL, AXIS_X, -breath * 0.055);
+              rotateBoneCharAxis(m.armLR, AXIS_X, -0.18);
+              rotateBoneCharAxis(m.armLL, AXIS_X, -0.18);
+              if (m.hip) m.hip.bone.position.y = m.hip.restLocalPos.y;
+            }
+
+            allBones.forEach((b) => {
+              if (b) b.bone.quaternion.copy(b.restLocalQuat).multiply(b.deltaQuat);
+            });
+          }
+
           let badge = '';
           if (n.role === 'quest') badge = canTurnInQuest() ? ' [✓]' : (!state.questAccepted && state.questStage < 4 ? ' [!]' : '');
           else if (n.role === 'shop') badge = ' (Loja)';
           else if (n.role === 'inn') badge = ' (Pousada)';
           const d = Math.hypot(player.position.x - n.x, player.position.z - n.z);
-          if (d < 16) setTag(`npc_${n.name}`, `${n.name}${badge}`, n.x, 2.38, n.z);
+          if (d < 16) setTag(`npc_${n.name}`, `${n.name}${badge}`, n.x, 2.25 * n.style.heightScale, n.z);
           if (d < bestD) { bestD = d; nearestNpc = n; }
         }
       }
