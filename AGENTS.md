@@ -2,6 +2,8 @@
 
 RPG de ação em terceira pessoa, combate por classe (Guerreiro, Arqueiro, Mago — mesmo protagonista, muda roupa/atributos). Unity 6.7 LTS + URP em `E:\InTheGame`, repo `renbatista/in-the-game`, branch única `main`. Uso comercial futuro: licença de asset/ferramenta importa desde já.
 
+> **Fronteira de projeto:** este repositório é **exclusivamente** o projeto Unity (PC). A versão web/mobile (`docs/` antigo) foi separada em projeto/repositório próprio (`E:\InTheGameWeb` / `renbatista/in-the-game-web`) e não deve voltar a ser misturada aqui.
+
 ## Pastas
 - `Assets/` cenas, prefabs, scripts (um script por responsabilidade; identificadores em inglês, comentários/commits em pt-BR).
 - `Assets/Personagem/` protagonista e peças de classe — asset aprovado não se sobrescreve.

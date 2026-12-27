@@ -2,9 +2,11 @@
 
 Estado atual do projeto para alinhamento rápido entre Renan, Gemini (Antigravity), Codex e Jorge (Muse).
 
-**Última atualização:** 2026-12-26
+**Última atualização:** 2026-12-27
 
 ## 0. Protótipo jogável completo (26/12/2026)
+
+> **Separação Web × Unity (27/12/2026):** o protótipo web/mobile (antiga pasta `docs/`) e seus 4 modelos `.glb` foram movidos para um projeto e repositório independente em `E:\InTheGameWeb` (`renbatista/in-the-game-web`). Este repositório (`E:\InTheGame`) permanece **100% focado no projeto Unity (PC)**.
 
 Construído e testado em Play Mode seguindo o roteiro aprovado pelo Renan:
 
